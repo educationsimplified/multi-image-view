@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Image Gallery</title>
 <style>
   :root {
@@ -35,6 +35,7 @@
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
+  @supports (height: 100dvh) { html, body { height: 100dvh; } }
   body {
     background: var(--mica);
     color: var(--text);
@@ -47,7 +48,7 @@
   svg { display: block; }
   .ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-  .window { display: flex; flex-direction: column; height: 100%; }
+  .window { display: flex; flex-direction: column; height: 100%; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 
   /* Title bar with tab */
   .titlebar { display: flex; align-items: flex-end; height: 42px; padding: 0 12px; }
@@ -116,7 +117,7 @@
   }
 
   /* Body */
-  .body { flex: 1; min-height: 0; display: flex; background: var(--content); }
+  .body { flex: 1; min-height: 0; display: flex; position: relative; background: var(--content); }
   #pane {
     width: 230px; flex: none;
     overflow: auto;
@@ -136,12 +137,12 @@
   .pi.active { background: var(--selected); }
 
   #content { flex: 1; min-width: 0; overflow: auto; padding: 12px; position: relative; }
-  .tiles { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, var(--tile)); align-content: start; }
+  .tiles { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr)); align-content: start; }
   .view-large { --tile: 148px; --thumb: 128px; }
   .view-medium { --tile: 104px; --thumb: 84px; }
   .item {
     display: flex; flex-direction: column; align-items: center; gap: 6px;
-    width: var(--tile); padding: 8px 4px;
+    width: 100%; min-width: 0; padding: 8px 4px;
     background: none; border: 1px solid transparent; border-radius: 6px;
     text-align: center; font-size: 12px;
   }
@@ -187,7 +188,7 @@
   /* Status bar */
   .status {
     display: flex; align-items: center; justify-content: space-between;
-    height: 30px; padding: 0 12px;
+    min-height: 30px; padding: 0 12px env(safe-area-inset-bottom, 0px);
     background: var(--content);
     border-top: 1px solid var(--border);
     font-size: 12px; color: var(--muted);
@@ -200,12 +201,12 @@
   input[type=file] { display: none; }
 
   /* Photo viewer */
-  #viewer { display: none; position: fixed; inset: 0; z-index: 50; background: #1c1c1c; color: #fff; user-select: none; }
+  #viewer { --vtop: calc(48px + env(safe-area-inset-top, 0px)); display: none; position: fixed; inset: 0; z-index: 50; background: #1c1c1c; color: #fff; user-select: none; }
   #viewer.open { display: block; }
   .v-top {
-    position: absolute; top: 0; left: 0; right: 0; height: 48px; z-index: 2;
+    position: absolute; top: 0; left: 0; right: 0; height: var(--vtop); z-index: 2;
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 0 8px 0 16px;
+    padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
     background: #2b2b2b;
   }
   .v-title { display: flex; align-items: baseline; gap: 12px; min-width: 0; font-size: 13px; }
@@ -220,7 +221,7 @@
   .vt:hover { background: rgba(255,255,255,.1); }
   #zLabel { font-size: 12px; min-width: 56px; }
   #stage {
-    position: absolute; inset: 48px 0 0 0;
+    position: absolute; inset: var(--vtop) 0 0 0;
     display: flex; align-items: center; justify-content: center;
     overflow: hidden; touch-action: none;
   }
@@ -240,15 +241,79 @@
   .v-nav svg { width: 20px; height: 20px; }
   #viewer button:focus-visible { outline: 2px solid #4cc2ff; outline-offset: -2px; }
 
-  @media (max-width: 760px) {
-    #pane { display: none; }
-    .search { width: 140px; }
-    .row { grid-template-columns: minmax(120px, 1fr) 80px; }
-    .row .t { display: none; }
-    .v-nav { width: 36px; height: 72px; }
+  /* ---------- Responsive ---------- */
+  #paneBtn, .pane-bg { display: none; }
+  .hide-sm { }
+
+  /* Large desktop */
+  @media (min-width: 1400px) {
+    #pane { width: 260px; }
+    #content { padding: 20px; }
+    .view-large { --tile: 172px; --thumb: 152px; }
+    .view-medium { --tile: 120px; --thumb: 100px; }
   }
-  @media (max-width: 520px) {
-    .search { display: none; }
+
+  /* Tablet and below: folder list becomes a slide-in drawer */
+  @media (max-width: 900px) {
+    #paneBtn { display: grid; }
+    #pane {
+      position: absolute; z-index: 20; top: 0; bottom: 0; left: 0;
+      width: min(280px, 82vw);
+      background: var(--toolbar);
+      box-shadow: 4px 0 24px rgba(0,0,0,.25);
+      transform: translateX(-105%);
+      transition: transform .2s ease;
+    }
+    .body.pane-open #pane { transform: none; }
+    .body.pane-open .pane-bg { display: block; position: absolute; inset: 0; z-index: 19; background: rgba(0,0,0,.35); }
+    .search { width: 200px; }
+  }
+
+  /* Phone */
+  @media (max-width: 600px) {
+    body { font-size: 15px; }
+    .titlebar { height: 36px; padding: 0 8px; }
+    .tab { height: 30px; max-width: 75%; }
+    .toolbar { flex-wrap: wrap; padding: 6px 8px; gap: 2px; }
+    .tbtn { width: 38px; height: 38px; }
+    .address { order: 1; flex: 1 1 0; margin: 0 4px; height: 38px; }
+    #pick { order: 1; height: 38px; }
+    .search { order: 2; flex: 1 0 100%; width: 100%; margin-top: 4px; }
+    .search input { height: 38px; font-size: 16px; }
+    .search svg { top: 11px; }
+    #content { padding: 8px; }
+    .view-large { --tile: 100px; --thumb: 84px; }
+    .view-medium { --tile: 78px; --thumb: 60px; }
+    .row { grid-template-columns: minmax(120px, 1fr) 70px; padding: 10px 8px; }
+    .row .t, .hide-sm { display: none; }
+    .vt { min-width: 40px; height: 40px; }
+    #zIn, #zOut { display: none; }
+    .v-nav { width: 34px; height: 72px; }
+    .v-nav.prev { left: 6px; }
+    .v-nav.next { right: 6px; }
+  }
+  @media (max-width: 400px) {
+    #fwd { display: none; }
+    .tab { max-width: 90%; }
+  }
+
+  /* Short landscape screens (phones turned sideways) */
+  @media (max-height: 480px) and (orientation: landscape) {
+    .titlebar { display: none; }
+    #viewer { --vtop: calc(44px + env(safe-area-inset-top, 0px)); }
+    .vt { height: 34px; }
+  }
+
+  /* Touch screens: bigger tap targets */
+  @media (pointer: coarse) {
+    .pi { min-height: 44px; }
+    .vbtn { width: 38px; height: 30px; }
+    .crumb { padding: 8px; }
+    .item { padding: 10px 4px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #pane { transition: none; }
   }
 </style>
 </head>
@@ -262,6 +327,7 @@
   </div>
 
   <div class="toolbar">
+    <button class="tbtn" id="paneBtn" title="Folders" aria-label="Show folders"><svg class="ic" viewBox="0 0 24 24" data-icon="menu"></svg></button>
     <button class="tbtn" id="back" title="Back" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" data-icon="back"></svg></button>
     <button class="tbtn" id="fwd" title="Forward" aria-label="Forward"><svg class="ic" viewBox="0 0 24 24" data-icon="fwd"></svg></button>
     <button class="tbtn" id="up" title="Up one level" aria-label="Up one level"><svg class="ic" viewBox="0 0 24 24" data-icon="up"></svg></button>
@@ -273,7 +339,8 @@
     </div>
   </div>
 
-  <div class="body">
+  <div class="body" id="body">
+    <div class="pane-bg" id="paneBg"></div>
     <aside id="pane" aria-label="Folders"></aside>
     <main id="content" class="view-large">
       <div id="items"></div>
@@ -325,6 +392,7 @@
   const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true });
 
   const ICONS = {
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
     fwd: '<path d="M5 12h14M12 5l7 7-7 7"/>',
     up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
@@ -388,6 +456,7 @@
   }
   function navigate(list) {
     const path = list.join('/');
+    $('body').classList.remove('pane-open');
     if (path === hist[pos]) { render(); return; }
     hist = hist.slice(0, pos + 1); hist.push(path); pos++;
     history.pushState(null, '', path ? '#' + encodeURIComponent(path) : location.pathname + location.search);
@@ -457,8 +526,8 @@
     } else {
       msg.className = '';
     }
-    $('status').textContent = items.length + (items.length === 1 ? ' item' : ' items') +
-      '   |   ' + countAll(root) + ' images in total';
+    $('status').innerHTML = items.length + (items.length === 1 ? ' item' : ' items') +
+      '<span class="hide-sm"> &nbsp;|&nbsp; ' + countAll(root) + ' images in total</span>';
     content.scrollTop = 0;
   }
 
@@ -685,6 +754,11 @@
     }
     e.preventDefault();
   });
+
+  // ---------- Responsive helpers ----------
+  $('paneBtn').addEventListener('click', () => $('body').classList.toggle('pane-open'));
+  $('paneBg').addEventListener('click', () => $('body').classList.remove('pane-open'));
+  if (!viewer.requestFullscreen) $('fs').style.display = 'none';   // e.g. iPhone Safari
 
   // ---------- GitHub Pages ----------
   function detectRepo() {
