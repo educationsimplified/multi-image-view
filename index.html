@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Gallery</title>
+<style>
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --text: #1d1d1b;
+    --muted: #6b6b66;
+    --line: #dcdcd6;
+    --accent: #1d1d1b;
+    --accent-text: #ffffff;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151514;
+      --surface: #1f1f1d;
+      --text: #ecece8;
+      --muted: #9a9a93;
+      --line: #33332f;
+      --accent: #ecece8;
+      --accent-text: #151514;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px clamp(16px, 4vw, 48px);
+    border-bottom: 1px solid var(--line);
+  }
+  h1 { margin: 0; font-size: 1.4rem; font-weight: 600; }
+  .right { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  #count { color: var(--muted); font-size: .95rem; }
+  #count b { color: var(--text); font-size: 1.3rem; }
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  #pick {
+    display: none;
+    background: var(--accent);
+    color: var(--accent-text);
+    border: 0;
+    border-radius: 6px;
+    padding: 10px 16px;
+  }
+  button:focus-visible { outline: 3px solid var(--muted); outline-offset: 2px; }
+  main { padding: clamp(16px, 4vw, 48px); }
+  nav#crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 24px;
+    font-size: 1rem;
+  }
+  nav#crumbs button {
+    background: none;
+    border: 0;
+    padding: 4px 6px;
+    border-radius: 4px;
+    color: var(--muted);
+  }
+  nav#crumbs button:hover { color: var(--text); background: var(--surface); }
+  nav#crumbs span.sep { color: var(--line); padding: 4px 0; }
+  nav#crumbs .here { padding: 4px 6px; font-weight: 600; }
+  h2 { font-size: 1rem; font-weight: 600; margin: 0 0 12px; color: var(--muted); }
+  #folders {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .folder {
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0;
+    overflow: hidden;
+  }
+  .folder:hover { border-color: var(--muted); }
+  .folder .cover {
+    height: 140px;
+    background: var(--line);
+  }
+  .folder .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .folder .meta { padding: 10px 12px; }
+  .folder .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .folder .n { color: var(--muted); font-size: .85rem; margin-top: 2px; }
+  #msg {
+    border: 2px dashed var(--line);
+    border-radius: 8px;
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  #msg code { background: var(--surface); border: 1px solid var(--line); padding: 2px 6px; border-radius: 4px; }
+  #grid { columns: 240px; column-gap: 16px; }
+  figure {
+    margin: 0 0 16px;
+    break-inside: avoid;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption {
+    padding: 8px 10px;
+    font-size: .8rem;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #viewer {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.88);
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+    cursor: zoom-out;
+    z-index: 10;
+  }
+  #viewer.open { display: flex; }
+  #viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Image Gallery</h1>
+  <div class="right">
+    <div id="count"></div>
+    <button id="pick" type="button">Select images folder</button>
+  </div>
+</header>
+<main>
+  <nav id="crumbs" aria-label="Folder path"></nav>
+  <div id="msg">Loading images…</div>
+  <section id="foldersWrap" hidden>
+    <h2>Folders</h2>
+    <div id="folders"></div>
+  </section>
+  <section id="imagesWrap" hidden>
+    <h2 id="imagesTitle">Images</h2>
+    <div id="grid"></div>
+  </section>
+</main>
+<div id="viewer"><img alt=""></div>
+<input id="file" type="file" webkitdirectory directory multiple>
+
+<script>
+  // ---- Optional settings ------------------------------------------------
+  // On GitHub Pages (username.github.io/repo) these are detected automatically.
+  // Only fill them in if you use a custom domain.
+  const GITHUB_USER = '';   // e.g. 'myname'
+  const GITHUB_REPO = '';   // e.g. 'my-gallery'
+  const FOLDER = 'images';  // main folder that holds your images and subfolders
+  // -----------------------------------------------------------------------
+
+  const EXT = /\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i;
+  const $ = id => document.getElementById(id);
+  const msg = $('msg'), crumbs = $('crumbs'), count = $('count');
+  const foldersWrap = $('foldersWrap'), foldersEl = $('folders');
+  const imagesWrap = $('imagesWrap'), imagesTitle = $('imagesTitle'), grid = $('grid');
+  const input = $('file'), pick = $('pick');
+  const viewer = $('viewer'), viewerImg = viewer.querySelector('img');
+  const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+
+  let root = null;
+  let blobUrls = [];
+
+  // ---------- Tree ----------
+  const newNode = () => ({ folders: new Map(), files: [] });
+
+  function buildTree(items) {           // items: [{ path: 'folder1/a.jpg', src }]
+    const r = newNode();
+    for (const it of items) {
+      const parts = it.path.split('/');
+      const name = parts.pop();
+      let n = r;
+      for (const p of parts) {
+        if (!n.folders.has(p)) n.folders.set(p, newNode());
+        n = n.folders.get(p);
+      }
+      n.files.push({ name, src: it.src });
+    }
+    return r;
+  }
+  const countAll = n => n.files.length + [...n.folders.values()].reduce((s, c) => s + countAll(c), 0);
+  function cover(n) {
+    if (n.files.length) return n.files[0].src;
+    for (const c of n.folders.values()) { const s = cover(c); if (s) return s; }
+    return null;
+  }
+  function nodeAt(segs) {
+    let n = root;
+    for (const s of segs) { n = n.folders.get(s); if (!n) return null; }
+    return n;
+  }
+
+  // ---------- Routing (#folder1/sub) ----------
+  const currentSegs = () => decodeURIComponent(location.hash.slice(1)).split('/').filter(Boolean);
+  const go = segs => { location.hash = segs.length ? encodeURIComponent(segs.join('/')) : ''; if (!segs.length) render(); };
+
+  // ---------- Render ----------
+  function render() {
+    if (!root) return;
+    let segs = currentSegs();
+    let node = nodeAt(segs);
+    if (!node) { segs = []; node = root; }
+
+    // breadcrumbs
+    crumbs.textContent = '';
+    const addCrumb = (label, target, isLast) => {
+      if (isLast) {
+        const s = document.createElement('span'); s.className = 'here'; s.textContent = label; crumbs.append(s);
+      } else {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+        b.addEventListener('click', () => go(target)); crumbs.append(b);
+      }
+    };
+    addCrumb(FOLDER, [], !segs.length);
+    segs.forEach((s, i) => {
+      const sep = document.createElement('span'); sep.className = 'sep'; sep.textContent = '/'; crumbs.append(sep);
+      addCrumb(s, segs.slice(0, i + 1), i === segs.length - 1);
+    });
+
+    // counts
+    count.innerHTML = `Images here: <b>${countAll(node)}</b> &nbsp;·&nbsp; Total: <b>${countAll(root)}</b>`;
+
+    // folders
+    foldersEl.textContent = '';
+    const subs = [...node.folders.keys()].sort(natural);
+    foldersWrap.hidden = !subs.length;
+    for (const name of subs) {
+      const child = node.folders.get(name);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'folder';
+      const c = cover(child);
+      const cov = document.createElement('div'); cov.className = 'cover';
+      if (c) { const im = document.createElement('img'); im.loading = 'lazy'; im.alt = ''; im.src = c; cov.append(im); }
+      const meta = document.createElement('div'); meta.className = 'meta';
+      const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = name;
+      const n = document.createElement('div'); n.className = 'n';
+      const cnt = countAll(child); n.textContent = cnt + (cnt === 1 ? ' image' : ' images');
+      meta.append(nm, n); b.append(cov, meta);
+      b.addEventListener('click', () => go([...segs, name]));
+      foldersEl.append(b);
+    }
+
+    // images directly in this folder
+    grid.textContent = '';
+    const files = [...node.files].sort((a, b) => natural(a.name, b.name));
+    imagesWrap.hidden = !files.length;
+    imagesTitle.textContent = subs.length ? 'Images in this folder' : 'Images';
+    for (const f of files) {
+      const fig = document.createElement('figure');
+      const img = document.createElement('img');
+      img.loading = 'lazy'; img.alt = f.name; img.src = f.src;
+      const cap = document.createElement('figcaption'); cap.textContent = f.name;
+      fig.append(img, cap);
+      fig.addEventListener('click', () => { viewerImg.src = f.src; viewer.classList.add('open'); });
+      grid.append(fig);
+    }
+
+    // empty states
+    if (!subs.length && !files.length) {
+      msg.hidden = false; msg.textContent = 'This folder has no images.';
+    } else {
+      msg.hidden = true;
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function setItems(items) {
+    root = buildTree(items);
+    render();
+  }
+
+  // ---------- GitHub Pages ----------
+  function detectRepo() {
+    if (GITHUB_USER && GITHUB_REPO) return { user: GITHUB_USER, repo: GITHUB_REPO };
+    const host = location.hostname;
+    if (!host.endsWith('.github.io')) return null;
+    const user = host.split('.')[0];
+    const first = location.pathname.split('/').filter(Boolean)[0];
+    const repo = first && !/\.html?$/i.test(first) ? first : host;
+    return { user, repo };
+  }
+
+  async function loadFromGitHub({ user, repo }) {
+    // One request returns every file in the repo, including all subfolders.
+    const api = `https://api.github.com/repos/${user}/${repo}/git/trees/HEAD?recursive=1`;
+    const res = await fetch(api, { headers: { Accept: 'application/vnd.github+json' } });
+    if (res.status === 403) throw new Error('GitHub API rate limit reached. Wait a few minutes and refresh.');
+    if (res.status === 404) throw new Error(`Repository ${user}/${repo} not found (it must be public).`);
+    if (!res.ok) throw new Error('GitHub API error ' + res.status);
+    const data = await res.json();
+    const prefix = FOLDER + '/';
+    const items = data.tree
+      .filter(t => t.type === 'blob' && t.path.startsWith(prefix) && EXT.test(t.path))
+      .map(t => {
+        const rel = t.path.slice(prefix.length);
+        return { path: rel, src: FOLDER + '/' + rel.split('/').map(encodeURIComponent).join('/') };
+      });
+    setItems(items);
+    if (data.truncated) {
+      count.insertAdjacentText('beforeend', '  (repo is very large; list may be incomplete)');
+    }
+  }
+
+  // ---------- Local preview ----------
+  function enableLocalPicker(reason) {
+    pick.style.display = 'inline-block';
+    msg.hidden = false;
+    msg.innerHTML = reason + '<br><br>Click <strong>Select images folder</strong> and choose your <code>images</code> folder to preview it, including its subfolders.';
+  }
+  pick.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    blobUrls.forEach(u => URL.revokeObjectURL(u)); blobUrls = [];
+    const items = [...input.files]
+      .filter(f => f.type.startsWith('image/') || EXT.test(f.name))
+      .map(f => {
+        const parts = (f.webkitRelativePath || f.name).split('/');
+        if (parts.length > 1) parts.shift();          // drop the selected folder's own name
+        const url = URL.createObjectURL(f); blobUrls.push(url);
+        return { path: parts.join('/'), src: url };
+      });
+    location.hash = '';
+    setItems(items);
+  });
+
+  // ---------- Misc ----------
+  viewer.addEventListener('click', () => viewer.classList.remove('open'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') viewer.classList.remove('open'); });
+  window.addEventListener('hashchange', render);
+
+  (async function start() {
+    const repo = detectRepo();
+    if (repo) {
+      try { await loadFromGitHub(repo); }
+      catch (e) { msg.textContent = e.message; }
+    } else {
+      enableLocalPicker('Not running on GitHub Pages, so folders can\'t be listed automatically.');
+    }
+  })();
+</script>
+</body>
+</html>
