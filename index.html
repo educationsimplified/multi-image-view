@@ -6,167 +6,309 @@
 <title>Image Gallery</title>
 <style>
   :root {
-    --bg: #f5f5f3;
-    --surface: #ffffff;
-    --text: #1d1d1b;
-    --muted: #6b6b66;
-    --line: #dcdcd6;
-    --accent: #1d1d1b;
-    --accent-text: #ffffff;
+    --mica: #f0f0f0;
+    --toolbar: #f9f9f9;
+    --content: #ffffff;
+    --text: #1a1a1a;
+    --muted: #5d5d5d;
+    --border: #e3e3e3;
+    --hover: rgba(0,0,0,.05);
+    --selected: rgba(0,103,192,.12);
+    --accent: #0067c0;
+    --input: #ffffff;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #151514;
-      --surface: #1f1f1d;
-      --text: #ecece8;
-      --muted: #9a9a93;
-      --line: #33332f;
-      --accent: #ecece8;
-      --accent-text: #151514;
+      --mica: #202020;
+      --toolbar: #2c2c2c;
+      --content: #191919;
+      --text: #ffffff;
+      --muted: #adadad;
+      --border: #3a3a3a;
+      --hover: rgba(255,255,255,.07);
+      --selected: rgba(76,194,255,.16);
+      --accent: #4cc2ff;
+      --input: #333333;
       color-scheme: dark;
     }
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
   body {
-    margin: 0;
-    min-height: 100vh;
-    background: var(--bg);
+    background: var(--mica);
     color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    font-size: 14px;
+    overflow: hidden;
   }
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 20px clamp(16px, 4vw, 48px);
-    border-bottom: 1px solid var(--line);
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  svg { display: block; }
+  .ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .window { display: flex; flex-direction: column; height: 100%; }
+
+  /* Title bar with tab */
+  .titlebar { display: flex; align-items: flex-end; height: 42px; padding: 0 12px; }
+  .tab {
+    display: flex; align-items: center; gap: 8px;
+    height: 34px; padding: 0 16px;
+    background: var(--toolbar);
+    border-radius: 8px 8px 0 0;
+    font-size: 12px;
+    max-width: 260px;
   }
-  h1 { margin: 0; font-size: 1.4rem; font-weight: 600; }
-  .right { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-  #count { color: var(--muted); font-size: .95rem; }
-  #count b { color: var(--text); font-size: 1.3rem; }
-  button {
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
+  .tab svg { width: 16px; height: 16px; flex: none; }
+  .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex; align-items: center; gap: 4px;
+    padding: 6px 12px;
+    background: var(--toolbar);
+    border-bottom: 1px solid var(--border);
   }
-  #pick {
-    display: none;
-    background: var(--accent);
-    color: var(--accent-text);
-    border: 0;
-    border-radius: 6px;
-    padding: 10px 16px;
+  .tbtn {
+    width: 32px; height: 32px; flex: none;
+    display: grid; place-items: center;
+    background: none; border: 0; border-radius: 4px;
   }
-  button:focus-visible { outline: 3px solid var(--muted); outline-offset: 2px; }
-  main { padding: clamp(16px, 4vw, 48px); }
-  nav#crumbs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 24px;
-    font-size: 1rem;
-  }
-  nav#crumbs button {
-    background: none;
-    border: 0;
-    padding: 4px 6px;
+  .tbtn:hover:not(:disabled) { background: var(--hover); }
+  .tbtn:disabled { opacity: .35; cursor: default; }
+  .address {
+    flex: 1; min-width: 0;
+    display: flex; align-items: center; gap: 0;
+    height: 32px; margin: 0 8px;
+    padding: 0 6px;
+    background: var(--input);
+    border: 1px solid var(--border);
     border-radius: 4px;
-    color: var(--muted);
-  }
-  nav#crumbs button:hover { color: var(--text); background: var(--surface); }
-  nav#crumbs span.sep { color: var(--line); padding: 4px 0; }
-  nav#crumbs .here { padding: 4px 6px; font-weight: 600; }
-  h2 { font-size: 1rem; font-weight: 600; margin: 0 0 12px; color: var(--muted); }
-  #folders {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 16px;
-    margin-bottom: 32px;
-  }
-  .folder {
-    text-align: left;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 0;
-    overflow: hidden;
-  }
-  .folder:hover { border-color: var(--muted); }
-  .folder .cover {
-    height: 140px;
-    background: var(--line);
-  }
-  .folder .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .folder .meta { padding: 10px 12px; }
-  .folder .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .folder .n { color: var(--muted); font-size: .85rem; margin-top: 2px; }
-  #msg {
-    border: 2px dashed var(--line);
-    border-radius: 8px;
-    padding: 40px 24px;
-    text-align: center;
-    color: var(--muted);
-    line-height: 1.6;
-  }
-  #msg code { background: var(--surface); border: 1px solid var(--line); padding: 2px 6px; border-radius: 4px; }
-  #grid { columns: 240px; column-gap: 16px; }
-  figure {
-    margin: 0 0 16px;
-    break-inside: avoid;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    overflow: hidden;
-    cursor: zoom-in;
-  }
-  figure img { display: block; width: 100%; height: auto; }
-  figcaption {
-    padding: 8px 10px;
-    font-size: .8rem;
-    color: var(--muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-x: auto;
     white-space: nowrap;
+    scrollbar-width: none;
   }
-  #viewer {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,.88);
+  .address::-webkit-scrollbar { display: none; }
+  .address > svg { width: 16px; height: 16px; margin: 0 6px; flex: none; }
+  .crumb { background: none; border: 0; padding: 4px 6px; border-radius: 4px; flex: none; }
+  .crumb:hover { background: var(--hover); }
+  .address .chev { width: 12px; height: 12px; color: var(--muted); flex: none; }
+  .search {
+    position: relative; width: 240px; flex: none;
+  }
+  .search svg { position: absolute; left: 10px; top: 8px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+  .search input {
+    width: 100%; height: 32px;
+    padding: 0 10px 0 32px;
+    background: var(--input);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-bottom: 1px solid var(--muted);
+    border-radius: 4px;
+    font: inherit;
+  }
+  .search input:focus { border-bottom: 2px solid var(--accent); outline: none; }
+  #pick {
+    display: none; flex: none;
+    height: 32px; padding: 0 12px;
+    background: var(--accent); color: var(--content);
+    border: 0; border-radius: 4px;
+  }
+
+  /* Body */
+  .body { flex: 1; min-height: 0; display: flex; background: var(--content); }
+  #pane {
+    width: 230px; flex: none;
+    overflow: auto;
+    padding: 8px 6px;
+    border-right: 1px solid var(--border);
+  }
+  .pi {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%; min-height: 32px;
+    padding: 4px 8px;
+    background: none; border: 0; border-radius: 4px;
+    text-align: left; font-size: 13px;
+  }
+  .pi svg { width: 18px; height: 18px; flex: none; }
+  .pi span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pi:hover { background: var(--hover); }
+  .pi.active { background: var(--selected); }
+
+  #content { flex: 1; min-width: 0; overflow: auto; padding: 12px; position: relative; }
+  .tiles { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, var(--tile)); align-content: start; }
+  .view-large { --tile: 148px; --thumb: 128px; }
+  .view-medium { --tile: 104px; --thumb: 84px; }
+  .item {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    width: var(--tile); padding: 8px 4px;
+    background: none; border: 1px solid transparent; border-radius: 6px;
+    text-align: center; font-size: 12px;
+  }
+  .item:hover { background: var(--hover); }
+  .thumb { width: var(--thumb); height: var(--thumb); display: flex; align-items: center; justify-content: center; }
+  .thumb svg { width: 100%; height: 100%; }
+  .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 2px; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+  .label {
+    width: 100%; line-height: 1.3; word-break: break-word;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  /* Details view */
+  .list { display: block; }
+  .row {
+    display: grid; grid-template-columns: minmax(160px, 1fr) 140px 90px;
+    align-items: center; gap: 12px;
+    width: 100%; padding: 6px 12px;
+    background: none; border: 0; border-radius: 4px;
+    text-align: left; font-size: 13px;
+  }
+  button.row:hover { background: var(--hover); }
+  .row.head { color: var(--muted); border-bottom: 1px solid var(--border); border-radius: 0; margin-bottom: 4px; cursor: default; }
+  .row .nm { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .row .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .ico { width: 20px; height: 20px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .row .ico svg { width: 20px; height: 20px; }
+  .row .ico img { max-width: 20px; max-height: 20px; object-fit: contain; }
+  .row .t, .row .s { color: var(--muted); }
+  .row .s { text-align: right; }
+
+  #msg {
     display: none;
+    position: absolute; inset: 0;
     align-items: center; justify-content: center;
-    padding: 24px;
-    cursor: zoom-out;
-    z-index: 10;
+    flex-direction: column; gap: 6px;
+    text-align: center; padding: 24px;
+    color: var(--muted); line-height: 1.6;
   }
-  #viewer.open { display: flex; }
-  #viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  #msg.show { display: flex; }
+  #msg code { background: var(--hover); padding: 1px 6px; border-radius: 4px; }
+
+  /* Status bar */
+  .status {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 30px; padding: 0 12px;
+    background: var(--content);
+    border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+  .views { display: flex; gap: 2px; }
+  .vbtn { width: 28px; height: 24px; display: grid; place-items: center; background: none; border: 0; border-radius: 4px; color: var(--muted); }
+  .vbtn:hover { background: var(--hover); }
+  .vbtn[aria-pressed="true"] { background: var(--selected); color: var(--text); }
+
   input[type=file] { display: none; }
+
+  /* Photo viewer */
+  #viewer { display: none; position: fixed; inset: 0; z-index: 50; background: #1c1c1c; color: #fff; user-select: none; }
+  #viewer.open { display: block; }
+  .v-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 48px; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 8px 0 16px;
+    background: #2b2b2b;
+  }
+  .v-title { display: flex; align-items: baseline; gap: 12px; min-width: 0; font-size: 13px; }
+  #vName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #vCount { color: #adadad; flex: none; }
+  .v-tools { display: flex; align-items: center; gap: 2px; flex: none; }
+  .vt {
+    height: 36px; min-width: 36px; padding: 0 8px;
+    display: grid; place-items: center;
+    background: none; border: 0; border-radius: 4px; color: #fff;
+  }
+  .vt:hover { background: rgba(255,255,255,.1); }
+  #zLabel { font-size: 12px; min-width: 56px; }
+  #stage {
+    position: absolute; inset: 48px 0 0 0;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; touch-action: none;
+  }
+  #stage.zoomed { cursor: grab; }
+  #stage.dragging { cursor: grabbing; }
+  #vImg { max-width: 100%; max-height: 100%; transform-origin: center; will-change: transform; }
+  .v-nav {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+    width: 44px; height: 88px;
+    display: grid; place-items: center;
+    background: rgba(255,255,255,.08); border: 0; border-radius: 8px; color: #fff;
+  }
+  .v-nav:hover { background: rgba(255,255,255,.18); }
+  .v-nav:disabled { opacity: .2; cursor: default; }
+  .v-nav.prev { left: 12px; }
+  .v-nav.next { right: 12px; }
+  .v-nav svg { width: 20px; height: 20px; }
+  #viewer button:focus-visible { outline: 2px solid #4cc2ff; outline-offset: -2px; }
+
+  @media (max-width: 760px) {
+    #pane { display: none; }
+    .search { width: 140px; }
+    .row { grid-template-columns: minmax(120px, 1fr) 80px; }
+    .row .t { display: none; }
+    .v-nav { width: 36px; height: 72px; }
+  }
+  @media (max-width: 520px) {
+    .search { display: none; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Image Gallery</h1>
-  <div class="right">
-    <div id="count"></div>
-    <button id="pick" type="button">Select images folder</button>
+<div class="window">
+  <div class="titlebar">
+    <div class="tab">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#e6a817" d="M6 14a4 4 0 0 1 4-4h14l6 6h24a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><rect x="4" y="22" width="56" height="34" rx="4" fill="#ffcf4d"/></svg>
+      <span id="tabName">Image Gallery</span>
+    </div>
   </div>
-</header>
-<main>
-  <nav id="crumbs" aria-label="Folder path"></nav>
-  <div id="msg">Loading images…</div>
-  <section id="foldersWrap" hidden>
-    <h2>Folders</h2>
-    <div id="folders"></div>
-  </section>
-  <section id="imagesWrap" hidden>
-    <h2 id="imagesTitle">Images</h2>
-    <div id="grid"></div>
-  </section>
-</main>
-<div id="viewer"><img alt=""></div>
+
+  <div class="toolbar">
+    <button class="tbtn" id="back" title="Back" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" data-icon="back"></svg></button>
+    <button class="tbtn" id="fwd" title="Forward" aria-label="Forward"><svg class="ic" viewBox="0 0 24 24" data-icon="fwd"></svg></button>
+    <button class="tbtn" id="up" title="Up one level" aria-label="Up one level"><svg class="ic" viewBox="0 0 24 24" data-icon="up"></svg></button>
+    <nav class="address" id="address" aria-label="Folder path"></nav>
+    <button id="pick" type="button">Open folder</button>
+    <div class="search">
+      <svg class="ic" viewBox="0 0 24 24" data-icon="search"></svg>
+      <input id="search" type="search" placeholder="Search" aria-label="Search this folder" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="body">
+    <aside id="pane" aria-label="Folders"></aside>
+    <main id="content" class="view-large">
+      <div id="items"></div>
+      <div id="msg" class="show">Loading…</div>
+    </main>
+  </div>
+
+  <div class="status">
+    <span id="status"></span>
+    <div class="views" role="group" aria-label="View">
+      <button class="vbtn" data-view="details" title="Details" aria-label="Details" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" data-icon="vlist"></svg></button>
+      <button class="vbtn" data-view="medium" title="Medium icons" aria-label="Medium icons" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" data-icon="vmed"></svg></button>
+      <button class="vbtn" data-view="large" title="Large icons" aria-label="Large icons" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" data-icon="vlarge"></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- Photo viewer -->
+<div id="viewer" role="dialog" aria-label="Photo viewer">
+  <div class="v-top">
+    <div class="v-title"><span id="vName"></span><span id="vCount"></span></div>
+    <div class="v-tools">
+      <button class="vt" id="zOut" title="Zoom out (-)" aria-label="Zoom out"><svg class="ic" viewBox="0 0 24 24" data-icon="zout"></svg></button>
+      <button class="vt" id="zLabel" title="Fit / actual size (0)">100%</button>
+      <button class="vt" id="zIn" title="Zoom in (+)" aria-label="Zoom in"><svg class="ic" viewBox="0 0 24 24" data-icon="zin"></svg></button>
+      <button class="vt" id="fs" title="Full screen (F)" aria-label="Full screen"><svg class="ic" viewBox="0 0 24 24" data-icon="full"></svg></button>
+      <button class="vt" id="dl" title="Download" aria-label="Download"><svg class="ic" viewBox="0 0 24 24" data-icon="dl"></svg></button>
+      <button class="vt" id="vClose" title="Close (Esc)" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" data-icon="close"></svg></button>
+    </div>
+  </div>
+  <div id="stage"><img id="vImg" draggable="false" alt=""></div>
+  <button class="v-nav prev" id="prev" title="Previous (←)" aria-label="Previous"><svg class="ic" viewBox="0 0 24 24" data-icon="prev"></svg></button>
+  <button class="v-nav next" id="next" title="Next (→)" aria-label="Next"><svg class="ic" viewBox="0 0 24 24" data-icon="next"></svg></button>
+</div>
+
 <input id="file" type="file" webkitdirectory directory multiple>
 
 <script>
@@ -180,20 +322,39 @@
 
   const EXT = /\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i;
   const $ = id => document.getElementById(id);
-  const msg = $('msg'), crumbs = $('crumbs'), count = $('count');
-  const foldersWrap = $('foldersWrap'), foldersEl = $('folders');
-  const imagesWrap = $('imagesWrap'), imagesTitle = $('imagesTitle'), grid = $('grid');
-  const input = $('file'), pick = $('pick');
-  const viewer = $('viewer'), viewerImg = viewer.querySelector('img');
   const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true });
 
+  const ICONS = {
+    back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+    fwd: '<path d="M5 12h14M12 5l7 7-7 7"/>',
+    up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+    zin: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/>',
+    zout: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/>',
+    full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    dl: '<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    prev: '<path d="M15 5l-7 7 7 7"/>',
+    next: '<path d="M9 5l7 7-7 7"/>',
+    vlist: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    vmed: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+    vlarge: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'
+  };
+  document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = ICONS[el.dataset.icon]; });
+
+  const FOLDER_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#e6a817" d="M6 14a4 4 0 0 1 4-4h14l6 6h24a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><rect x="4" y="22" width="56" height="34" rx="4" fill="#ffcf4d"/><rect x="4" y="22" width="56" height="3" rx="1.5" fill="#ffe08a"/></svg>';
+
+  // ---------- State ----------
   let root = null;
+  let segs = [];
+  let view = 'large';
+  let query = '';
+  let hist = [''], pos = 0;
   let blobUrls = [];
 
   // ---------- Tree ----------
   const newNode = () => ({ folders: new Map(), files: [] });
-
-  function buildTree(items) {           // items: [{ path: 'folder1/a.jpg', src }]
+  function buildTree(items) {
     const r = newNode();
     for (const it of items) {
       const parts = it.path.split('/');
@@ -203,100 +364,327 @@
         if (!n.folders.has(p)) n.folders.set(p, newNode());
         n = n.folders.get(p);
       }
-      n.files.push({ name, src: it.src });
+      n.files.push({ name, src: it.src, size: it.size });
     }
     return r;
   }
   const countAll = n => n.files.length + [...n.folders.values()].reduce((s, c) => s + countAll(c), 0);
-  function cover(n) {
-    if (n.files.length) return n.files[0].src;
-    for (const c of n.folders.values()) { const s = cover(c); if (s) return s; }
-    return null;
-  }
-  function nodeAt(segs) {
+  function nodeAt(list) {
     let n = root;
-    for (const s of segs) { n = n.folders.get(s); if (!n) return null; }
+    for (const s of list) { n = n.folders.get(s); if (!n) return null; }
     return n;
   }
+  function fmtSize(b) {
+    if (b == null) return '';
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return Math.round(b / 1024) + ' KB';
+    return (b / 1048576).toFixed(1) + ' MB';
+  }
+  const typeOf = n => (n.split('.').pop() || '').toUpperCase() + ' File';
 
-  // ---------- Routing (#folder1/sub) ----------
-  const currentSegs = () => decodeURIComponent(location.hash.slice(1)).split('/').filter(Boolean);
-  const go = segs => { location.hash = segs.length ? encodeURIComponent(segs.join('/')) : ''; if (!segs.length) render(); };
+  // ---------- Navigation ----------
+  function readPath() {
+    try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ''; }
+  }
+  function navigate(list) {
+    const path = list.join('/');
+    if (path === hist[pos]) { render(); return; }
+    hist = hist.slice(0, pos + 1); hist.push(path); pos++;
+    history.pushState(null, '', path ? '#' + encodeURIComponent(path) : location.pathname + location.search);
+    $('search').value = ''; query = '';
+    render();
+  }
+  window.addEventListener('popstate', () => {
+    const path = readPath();
+    if (path !== hist[pos]) {
+      if (hist[pos - 1] === path) pos--;
+      else if (hist[pos + 1] === path) pos++;
+      else { hist = hist.slice(0, pos + 1); hist.push(path); pos++; }
+    }
+    $('search').value = ''; query = '';
+    render();
+  });
+  $('back').addEventListener('click', () => { if (pos > 0) history.back(); });
+  $('fwd').addEventListener('click', () => { if (pos < hist.length - 1) history.forward(); });
+  $('up').addEventListener('click', () => { if (segs.length) navigate(segs.slice(0, -1)); });
 
-  // ---------- Render ----------
+  // ---------- Rendering ----------
   function render() {
     if (!root) return;
-    let segs = currentSegs();
+    segs = hist[pos].split('/').filter(Boolean);
     let node = nodeAt(segs);
     if (!node) { segs = []; node = root; }
+    const here = segs.length ? segs[segs.length - 1] : FOLDER;
 
-    // breadcrumbs
-    crumbs.textContent = '';
-    const addCrumb = (label, target, isLast) => {
-      if (isLast) {
-        const s = document.createElement('span'); s.className = 'here'; s.textContent = label; crumbs.append(s);
-      } else {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
-        b.addEventListener('click', () => go(target)); crumbs.append(b);
+    document.title = here + ' - Image Gallery';
+    $('tabName').textContent = here;
+    $('search').placeholder = 'Search ' + here;
+    $('back').disabled = pos <= 0;
+    $('fwd').disabled = pos >= hist.length - 1;
+    $('up').disabled = !segs.length;
+
+    renderAddress();
+    renderPane();
+
+    // items
+    const q = query.trim().toLowerCase();
+    const folders = [...node.folders.keys()].sort(natural)
+      .filter(n => !q || n.toLowerCase().includes(q))
+      .map(n => ({ kind: 'folder', name: n, node: node.folders.get(n) }));
+    const files = [...node.files].sort((a, b) => natural(a.name, b.name))
+      .filter(f => !q || f.name.toLowerCase().includes(q))
+      .map(f => Object.assign({ kind: 'file' }, f));
+    const items = folders.concat(files);
+
+    const content = $('content');
+    content.className = 'view-' + view;
+    const host = $('items');
+    host.textContent = '';
+    host.className = view === 'details' ? 'list' : 'tiles';
+
+    if (view === 'details') {
+      const head = document.createElement('div');
+      head.className = 'row head';
+      head.innerHTML = '<span>Name</span><span class="t">Type</span><span class="s">Size</span>';
+      host.append(head);
+    }
+    items.forEach(it => host.append(view === 'details' ? makeRow(it, files) : makeTile(it, files)));
+
+    const msg = $('msg');
+    if (!items.length) {
+      msg.className = 'show';
+      msg.textContent = q ? 'No items match your search.' : 'This folder is empty.';
+    } else {
+      msg.className = '';
+    }
+    $('status').textContent = items.length + (items.length === 1 ? ' item' : ' items') +
+      '   |   ' + countAll(root) + ' images in total';
+    content.scrollTop = 0;
+  }
+
+  function openItem(it, files) {
+    if (it.kind === 'folder') navigate([...segs, it.name]);
+    else openViewer(files, files.indexOf(it));
+  }
+
+  function makeTile(it, files) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'item';
+    b.title = it.kind === 'folder' ? it.name + ' (' + countAll(it.node) + ' images)' : it.name;
+    const t = document.createElement('div'); t.className = 'thumb';
+    if (it.kind === 'folder') t.innerHTML = FOLDER_SVG;
+    else { const im = document.createElement('img'); im.loading = 'lazy'; im.alt = ''; im.src = it.src; t.append(im); }
+    const l = document.createElement('div'); l.className = 'label'; l.textContent = it.name;
+    b.append(t, l);
+    b.addEventListener('click', () => openItem(it, files));
+    return b;
+  }
+
+  function makeRow(it, files) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'row';
+    const nm = document.createElement('span'); nm.className = 'nm';
+    const ico = document.createElement('span'); ico.className = 'ico';
+    if (it.kind === 'folder') ico.innerHTML = FOLDER_SVG;
+    else { const im = document.createElement('img'); im.loading = 'lazy'; im.alt = ''; im.src = it.src; ico.append(im); }
+    const nmt = document.createElement('span'); nmt.textContent = it.name;
+    nm.append(ico, nmt);
+    const t = document.createElement('span'); t.className = 't';
+    t.textContent = it.kind === 'folder' ? 'File folder' : typeOf(it.name);
+    const s = document.createElement('span'); s.className = 's';
+    s.textContent = it.kind === 'folder' ? '' : fmtSize(it.size);
+    b.append(nm, t, s);
+    b.addEventListener('click', () => openItem(it, files));
+    return b;
+  }
+
+  function renderAddress() {
+    const a = $('address');
+    a.textContent = '';
+    a.insertAdjacentHTML('beforeend', FOLDER_SVG);
+    const add = (label, target) => {
+      const chev = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      chev.setAttribute('viewBox', '0 0 24 24'); chev.setAttribute('class', 'ic chev');
+      chev.innerHTML = ICONS.next;
+      if (a.children.length > 1) a.append(chev);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'crumb'; b.textContent = label;
+      b.addEventListener('click', () => navigate(target));
+      a.append(b);
+    };
+    add(FOLDER, []);
+    segs.forEach((s, i) => add(s, segs.slice(0, i + 1)));
+    a.scrollLeft = a.scrollWidth;
+  }
+
+  function renderPane() {
+    const p = $('pane');
+    p.textContent = '';
+    const item = (label, path, depth) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pi' + (path.join('/') === segs.join('/') ? ' active' : '');
+      b.style.paddingLeft = (8 + depth * 16) + 'px';
+      b.insertAdjacentHTML('beforeend', FOLDER_SVG);
+      const s = document.createElement('span'); s.textContent = label; b.append(s);
+      b.addEventListener('click', () => navigate(path));
+      p.append(b);
+    };
+    const walk = (node, path, depth) => {
+      for (const name of [...node.folders.keys()].sort(natural)) {
+        const np = [...path, name];
+        item(name, np, depth);
+        walk(node.folders.get(name), np, depth + 1);
       }
     };
-    addCrumb(FOLDER, [], !segs.length);
-    segs.forEach((s, i) => {
-      const sep = document.createElement('span'); sep.className = 'sep'; sep.textContent = '/'; crumbs.append(sep);
-      addCrumb(s, segs.slice(0, i + 1), i === segs.length - 1);
-    });
-
-    // counts
-    count.innerHTML = `Images here: <b>${countAll(node)}</b> &nbsp;·&nbsp; Total: <b>${countAll(root)}</b>`;
-
-    // folders
-    foldersEl.textContent = '';
-    const subs = [...node.folders.keys()].sort(natural);
-    foldersWrap.hidden = !subs.length;
-    for (const name of subs) {
-      const child = node.folders.get(name);
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'folder';
-      const c = cover(child);
-      const cov = document.createElement('div'); cov.className = 'cover';
-      if (c) { const im = document.createElement('img'); im.loading = 'lazy'; im.alt = ''; im.src = c; cov.append(im); }
-      const meta = document.createElement('div'); meta.className = 'meta';
-      const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = name;
-      const n = document.createElement('div'); n.className = 'n';
-      const cnt = countAll(child); n.textContent = cnt + (cnt === 1 ? ' image' : ' images');
-      meta.append(nm, n); b.append(cov, meta);
-      b.addEventListener('click', () => go([...segs, name]));
-      foldersEl.append(b);
-    }
-
-    // images directly in this folder
-    grid.textContent = '';
-    const files = [...node.files].sort((a, b) => natural(a.name, b.name));
-    imagesWrap.hidden = !files.length;
-    imagesTitle.textContent = subs.length ? 'Images in this folder' : 'Images';
-    for (const f of files) {
-      const fig = document.createElement('figure');
-      const img = document.createElement('img');
-      img.loading = 'lazy'; img.alt = f.name; img.src = f.src;
-      const cap = document.createElement('figcaption'); cap.textContent = f.name;
-      fig.append(img, cap);
-      fig.addEventListener('click', () => { viewerImg.src = f.src; viewer.classList.add('open'); });
-      grid.append(fig);
-    }
-
-    // empty states
-    if (!subs.length && !files.length) {
-      msg.hidden = false; msg.textContent = 'This folder has no images.';
-    } else {
-      msg.hidden = true;
-    }
-    window.scrollTo(0, 0);
+    item(FOLDER, [], 0);
+    walk(root, [], 1);
   }
+
+  // View switcher
+  document.querySelectorAll('.vbtn').forEach(b => b.addEventListener('click', () => {
+    view = b.dataset.view;
+    document.querySelectorAll('.vbtn').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
+  $('search').addEventListener('input', e => { query = e.target.value; render(); });
 
   function setItems(items) {
     root = buildTree(items);
+    hist = ['']; pos = 0;
+    history.replaceState(null, '', location.pathname + location.search);
+    // honour a #folder link on first load
+    const first = readPath();
     render();
   }
+
+  // ---------- Photo viewer ----------
+  const viewer = $('viewer'), stage = $('stage'), vImg = $('vImg');
+  let vList = [], vIndex = 0, s = 1, tx = 0, ty = 0, fit = 1;
+
+  function openViewer(list, i) {
+    vList = list; vIndex = i;
+    viewer.classList.add('open');
+    loadCurrent();
+  }
+  function closeViewer() {
+    viewer.classList.remove('open');
+    if (document.fullscreenElement) document.exitFullscreen();
+    vImg.removeAttribute('src');
+  }
+  function loadCurrent() {
+    const f = vList[vIndex];
+    s = 1; tx = ty = 0; fit = 1;
+    vImg.src = f.src; vImg.alt = f.name;
+    $('vName').textContent = f.name;
+    $('vCount').textContent = (vIndex + 1) + ' of ' + vList.length;
+    $('prev').disabled = vIndex <= 0;
+    $('next').disabled = vIndex >= vList.length - 1;
+    apply();
+    [vIndex - 1, vIndex + 1].forEach(j => { if (vList[j]) new Image().src = vList[j].src; });
+  }
+  vImg.addEventListener('load', () => { fit = (vImg.clientWidth / vImg.naturalWidth) || 1; apply(); });
+  function apply() {
+    if (s <= 1) { tx = 0; ty = 0; }
+    vImg.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+    $('zLabel').textContent = Math.round(s * fit * 100) + '%';
+    stage.classList.toggle('zoomed', s > 1);
+  }
+  function zoomAt(factor, cx, cy) {
+    const r = stage.getBoundingClientRect();
+    const px = cx - (r.left + r.width / 2), py = cy - (r.top + r.height / 2);
+    const ns = Math.min(20, Math.max(0.25, s * factor));
+    const k = ns / s;
+    tx = px - (px - tx) * k; ty = py - (py - ty) * k;
+    s = ns; apply();
+  }
+  function zoomCenter(factor) {
+    const r = stage.getBoundingClientRect();
+    zoomAt(factor, r.left + r.width / 2, r.top + r.height / 2);
+  }
+  const go = d => { const n = vIndex + d; if (n >= 0 && n < vList.length) { vIndex = n; loadCurrent(); } };
+
+  $('prev').addEventListener('click', () => go(-1));
+  $('next').addEventListener('click', () => go(1));
+  $('zIn').addEventListener('click', () => zoomCenter(1.25));
+  $('zOut').addEventListener('click', () => zoomCenter(0.8));
+  $('zLabel').addEventListener('click', () => {
+    if (Math.abs(s * fit - 1) < 0.01) { s = 1; tx = ty = 0; apply(); }   // back to fit
+    else { s = 1 / fit; tx = ty = 0; apply(); }                            // actual size
+  });
+  $('vClose').addEventListener('click', closeViewer);
+  $('fs').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (viewer.requestFullscreen) viewer.requestFullscreen();
+  });
+  $('dl').addEventListener('click', () => {
+    const f = vList[vIndex];
+    const a = document.createElement('a');
+    a.href = f.src; a.download = f.name;
+    document.body.append(a); a.click(); a.remove();
+  });
+
+  stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY);
+  }, { passive: false });
+  stage.addEventListener('dblclick', e => {
+    if (s > 1) { s = 1; tx = ty = 0; apply(); } else zoomAt(2.5, e.clientX, e.clientY);
+  });
+
+  const ptrs = new Map();
+  let drag = null, lastDist = 0;
+  stage.addEventListener('pointerdown', e => {
+    stage.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) { drag = { x: e.clientX, y: e.clientY, tx, ty }; stage.classList.toggle('dragging', s > 1); }
+    if (ptrs.size === 2) { lastDist = 0; drag = null; }
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) {
+      const [p, q] = [...ptrs.values()];
+      const d = Math.hypot(p.x - q.x, p.y - q.y);
+      if (lastDist) zoomAt(d / lastDist, (p.x + q.x) / 2, (p.y + q.y) / 2);
+      lastDist = d;
+    } else if (drag && s > 1) {
+      tx = drag.tx + (e.clientX - drag.x);
+      ty = drag.ty + (e.clientY - drag.y);
+      apply();
+    }
+  });
+  function endPtr(e) {
+    if (!ptrs.has(e.pointerId)) return;
+    if (ptrs.size === 1 && drag && s <= 1 && e.type === 'pointerup') {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) > 60 && Math.abs(dy) < 80) go(dx < 0 ? 1 : -1);   // swipe
+    }
+    ptrs.delete(e.pointerId);
+    lastDist = 0;
+    stage.classList.remove('dragging');
+    if (ptrs.size === 1) {
+      const [p] = [...ptrs.values()];
+      drag = { x: p.x, y: p.y, tx, ty };
+    } else drag = null;
+  }
+  stage.addEventListener('pointerup', endPtr);
+  stage.addEventListener('pointercancel', endPtr);
+
+  document.addEventListener('keydown', e => {
+    if (!viewer.classList.contains('open')) return;
+    switch (e.key) {
+      case 'Escape': if (!document.fullscreenElement) closeViewer(); break;
+      case 'ArrowLeft': go(-1); break;
+      case 'ArrowRight': go(1); break;
+      case '+': case '=': zoomCenter(1.25); break;
+      case '-': case '_': zoomCenter(0.8); break;
+      case '0': s = 1; tx = ty = 0; apply(); break;
+      case 'f': case 'F': $('fs').click(); break;
+      default: return;
+    }
+    e.preventDefault();
+  });
 
   // ---------- GitHub Pages ----------
   function detectRepo() {
@@ -311,10 +699,10 @@
 
   async function loadFromGitHub({ user, repo }) {
     // One request returns every file in the repo, including all subfolders.
-    const api = `https://api.github.com/repos/${user}/${repo}/git/trees/HEAD?recursive=1`;
+    const api = 'https://api.github.com/repos/' + user + '/' + repo + '/git/trees/HEAD?recursive=1';
     const res = await fetch(api, { headers: { Accept: 'application/vnd.github+json' } });
     if (res.status === 403) throw new Error('GitHub API rate limit reached. Wait a few minutes and refresh.');
-    if (res.status === 404) throw new Error(`Repository ${user}/${repo} not found (it must be public).`);
+    if (res.status === 404) throw new Error('Repository ' + user + '/' + repo + ' not found (it must be public).');
     if (!res.ok) throw new Error('GitHub API error ' + res.status);
     const data = await res.json();
     const prefix = FOLDER + '/';
@@ -322,20 +710,13 @@
       .filter(t => t.type === 'blob' && t.path.startsWith(prefix) && EXT.test(t.path))
       .map(t => {
         const rel = t.path.slice(prefix.length);
-        return { path: rel, src: FOLDER + '/' + rel.split('/').map(encodeURIComponent).join('/') };
+        return { path: rel, size: t.size, src: FOLDER + '/' + rel.split('/').map(encodeURIComponent).join('/') };
       });
     setItems(items);
-    if (data.truncated) {
-      count.insertAdjacentText('beforeend', '  (repo is very large; list may be incomplete)');
-    }
   }
 
-  // ---------- Local preview ----------
-  function enableLocalPicker(reason) {
-    pick.style.display = 'inline-block';
-    msg.hidden = false;
-    msg.innerHTML = reason + '<br><br>Click <strong>Select images folder</strong> and choose your <code>images</code> folder to preview it, including its subfolders.';
-  }
+  // ---------- Local preview (no GitHub) ----------
+  const input = $('file'), pick = $('pick');
   pick.addEventListener('click', () => input.click());
   input.addEventListener('change', () => {
     blobUrls.forEach(u => URL.revokeObjectURL(u)); blobUrls = [];
@@ -343,26 +724,25 @@
       .filter(f => f.type.startsWith('image/') || EXT.test(f.name))
       .map(f => {
         const parts = (f.webkitRelativePath || f.name).split('/');
-        if (parts.length > 1) parts.shift();          // drop the selected folder's own name
+        if (parts.length > 1) parts.shift();   // drop the selected folder's own name
         const url = URL.createObjectURL(f); blobUrls.push(url);
-        return { path: parts.join('/'), src: url };
+        return { path: parts.join('/'), size: f.size, src: url };
       });
-    location.hash = '';
     setItems(items);
   });
 
-  // ---------- Misc ----------
-  viewer.addEventListener('click', () => viewer.classList.remove('open'));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') viewer.classList.remove('open'); });
-  window.addEventListener('hashchange', render);
-
   (async function start() {
     const repo = detectRepo();
+    const msg = $('msg');
     if (repo) {
       try { await loadFromGitHub(repo); }
-      catch (e) { msg.textContent = e.message; }
+      catch (e) { msg.className = 'show'; msg.textContent = e.message; }
     } else {
-      enableLocalPicker('Not running on GitHub Pages, so folders can\'t be listed automatically.');
+      pick.style.display = 'block';
+      msg.className = 'show';
+      msg.innerHTML = 'Not running on GitHub Pages, so folders can\'t be listed automatically.<br>' +
+        'Click <strong>Open folder</strong> and choose your <code>images</code> folder to preview it.';
+      $('status').textContent = '0 items';
     }
   })();
 </script>
